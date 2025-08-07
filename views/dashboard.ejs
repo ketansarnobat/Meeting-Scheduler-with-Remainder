@@ -1,0 +1,268 @@
+<%- include('partials/header') %>
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2">Welcome back, <%= user.name %>!</h1>
+                    <p class="text-muted mb-0">Here's what's coming up for you</p>
+                </div>
+                <a href="/meetings/create" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Schedule New Meeting
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <% if (error) { %>
+        <div class="alert alert-warning" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"> 
+                
+            </i>
+            <%= error %>
+        </div>
+    <% } %>
+
+    
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">Total Meetings</h4>
+                            <h2 class="mb-0" id="totalMeetings">-</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-calendar fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">This Week</h4>
+                            <h2 class="mb-0" id="weeklyMeetings">-</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-calendar-week fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">Today</h4>
+                            <h2 class="mb-0" id="todayMeetings">-</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-calendar-day fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">Pending</h4>
+                            <h2 class="mb-0" id="pendingMeetings">-</h2>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-clock fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calendar-alt me-2"></i>Upcoming Meetings
+                    </h5>
+                    <a href="/meetings" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <% if (meetings && meetings.length > 0) { %>
+                        <div class="list-group list-group-flush">
+                            <% meetings.forEach(function(meeting) { %>
+                                <div class="list-group-item border-0 px-0">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1">
+                                                <a href="/meetings/<%= meeting._id %>" class="text-decoration-none">
+                                                    <%= meeting.title %>
+                                                </a>
+                                            </h6>
+                                            <p class="mb-1 text-muted">
+                                                <i class="fas fa-clock me-1"></i>
+                                                <%= new Date(meeting.startDate).toLocaleDateString() %> 
+                                                at <%= new Date(meeting.startDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %>
+                                            </p>
+                                            <small class="text-muted">
+                                                <i class="fas fa-user me-1"></i>
+                                                Organizer: <%= meeting.organizer.name %>
+                                                <span class="ms-3">
+                                                    <i class="fas fa-users me-1"></i>
+                                                    <%= meeting.participants.length %> participants
+                                                </span>
+                                            </small>
+                                        </div>
+                                        <div class="text-end">
+                                            <% 
+                                                const timeUntil = new Date(meeting.startDate) - new Date();
+                                                const hoursUntil = Math.floor(timeUntil / (1000 * 60 * 60));
+                                                const daysUntil = Math.floor(hoursUntil / 24);
+                                            %>
+                                            <% if (daysUntil > 0) { %>
+                                                <span class="badge bg-secondary"><%= daysUntil %> days</span>
+                                            <% } else if (hoursUntil > 0) { %>
+                                                <span class="badge bg-warning"><%= hoursUntil %> hours</span>
+                                            <% } else { %>
+                                                <span class="badge bg-danger">Soon</span>
+                                            <% } %>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% }); %>
+                        </div>
+                    <% } else { %>
+                        <div class="text-center py-4">
+                            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No upcoming meetings</h5>
+                            <p class="text-muted">Schedule your first meeting to get started!</p>
+                            <a href="/meetings/create" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Schedule Meeting
+                            </a>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/meetings/create" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Schedule Meeting
+                        </a>
+                        <a href="/meetings" class="btn btn-outline-primary">
+                            <i class="fas fa-calendar me-2"></i>View All Meetings
+                        </a>
+                        <a href="/meetings/analytics" class="btn btn-outline-info">
+                            <i class="fas fa-chart-bar me-2"></i>View Analytics
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+          
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Recent Activity
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="recentActivity">
+                        <div class="text-center py-3">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+async function loadDashboardStats() {
+    try {
+        const response = await fetch('/meetings/stats');
+        const data = await response.json();
+        
+        if (data.success) {
+            document.getElementById('totalMeetings').textContent = data.stats.total || 0;
+            document.getElementById('weeklyMeetings').textContent = data.stats.thisWeek || 0;
+            document.getElementById('todayMeetings').textContent = data.stats.today || 0;
+            document.getElementById('pendingMeetings').textContent = data.stats.pending || 0;
+        }
+    } catch (error) {
+        console.error('Error loading dashboard stats:', error);
+    }
+}
+
+async function loadRecentActivity() {
+    try {
+        const response = await fetch('/meetings/recent-activity');
+        const data = await response.json();
+        
+        const activityContainer = document.getElementById('recentActivity');
+        
+        if (data.success && data.activities.length > 0) {
+            activityContainer.innerHTML = data.activities.map(activity => `
+                <div class="d-flex align-items-center mb-2">
+                    <div class="me-3">
+                        <i class="fas ${activity.icon} text-${activity.color}"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <small class="text-muted d-block">${activity.message}</small>
+                        <small class="text-muted">${activity.time}</small>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            activityContainer.innerHTML = `
+                <div class="text-center py-3">
+                    <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                    <p class="text-muted mb-0">No recent activity</p>
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error('Error loading recent activity:', error);
+        document.getElementById('recentActivity').innerHTML = `
+            <div class="text-center py-3">
+                <i class="fas fa-exclamation-triangle text-warning"></i>
+                <small class="text-muted">Failed to load activity</small>
+            </div>
+        `;
+    }
+}
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardStats();
+    loadRecentActivity();
+});
+</script>
+
+<%- include('partials/footer') %>

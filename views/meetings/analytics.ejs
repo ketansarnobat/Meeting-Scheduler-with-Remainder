@@ -1,0 +1,479 @@
+<%- include('../partials/header') %>
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2">Meeting Analytics</h1>
+                    <p class="text-muted mb-0">Insights into your meeting patterns and statistics</p>
+                </div>
+                <div class="btn-group" role="group">
+                    <button class="btn btn-outline-secondary active" onclick="setTimeRange('month')">This Month</button>
+                    <button class="btn btn-outline-secondary" onclick="setTimeRange('quarter')">Quarter</button>
+                    <button class="btn btn-outline-secondary" onclick="setTimeRange('year')">Year</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <% if (error) { %>
+        <div class="alert alert-warning" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <%= error %>
+        </div>
+    <% } else if (analytics) { %>
+        <!-- Overview Stats -->
+        <div class="row mb-4">
+            <% 
+                const participation = analytics.participationStats[0] || {};
+                const totalMeetings = participation.totalMeetings || 0;
+                const organizedMeetings = participation.organizedMeetings || 0;
+                const attendedMeetings = participation.attendedMeetings || 0;
+                const avgParticipants = Math.round(participation.avgParticipants || 0);
+            %>
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title">Total Meetings</h6>
+                                <h2 class="mb-0"><%= totalMeetings %></h2>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-calendar fa-2x opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title">Organized</h6>
+                                <h2 class="mb-0"><%= organizedMeetings %></h2>
+                                <small class="opacity-75">
+                                    <%= totalMeetings > 0 ? Math.round((organizedMeetings / totalMeetings) * 100) : 0 %>% of total
+                                </small>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-user-tie fa-2x opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title">Attended</h6>
+                                <h2 class="mb-0"><%= attendedMeetings %></h2>
+                                <small class="opacity-75">
+                                    <%= totalMeetings > 0 ? Math.round((attendedMeetings / totalMeetings) * 100) : 0 %>% of total
+                                </small>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-users fa-2x opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title">Avg Participants</h6>
+                                <h2 class="mb-0"><%= avgParticipants %></h2>
+                                <small class="opacity-75">per meeting</small>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-user-friends fa-2x opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Monthly Meetings Chart -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-line me-2"></i>Meetings Over Time
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="monthlyChart" height="300"></canvas>
+                        
+                        <!-- Data for chart (hidden) -->
+                        <script id="monthlyData" type="application/json">
+                            <%= JSON.stringify(analytics.monthlyMeetings) %>
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Breakdown -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-pie me-2"></i>Meeting Status
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="statusChart" height="250"></canvas>
+                        
+                        <!-- Status data -->
+                        <script id="statusData" type="application/json">
+                            <%= JSON.stringify(analytics.statusBreakdown) %>
+                        </script>
+                        
+                        <div class="mt-3">
+                            <% analytics.statusBreakdown.forEach(function(status) { %>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-capitalize">
+                                        <i class="fas fa-circle me-2 text-<%= status._id === 'scheduled' ? 'success' : status._id === 'cancelled' ? 'danger' : 'secondary' %>"></i>
+                                        <%= status._id %>
+                                    </span>
+                                    <span><%= status.count %></span>
+                                </div>
+                            <% }); %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Meeting Time Distribution -->
+        <div class="row mt-4">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-clock me-2"></i>Preferred Meeting Times
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="timeChart" height="200"></canvas>
+                        
+                        <!-- Time data -->
+                        <script id="timeData" type="application/json">
+                            <%= JSON.stringify(analytics.meetingTimeDistribution) %>
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meeting Duration Analysis -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-hourglass-half me-2"></i>Meeting Duration Insights
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <% 
+                            const monthlyData = analytics.monthlyMeetings || [];
+                            const totalDuration = monthlyData.reduce((sum, month) => sum + (month.totalDuration || 0), 0);
+                            const avgDuration = totalMeetings > 0 ? totalDuration / totalMeetings : 0;
+                        %>
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <h3 class="text-primary"><%= Math.round(totalDuration) %>h</h3>
+                                <p class="text-muted mb-0">Total Time</p>
+                            </div>
+                            <div class="col-6">
+                                <h3 class="text-success"><%= Math.round(avgDuration * 60) %>m</h3>
+                                <p class="text-muted mb-0">Avg Duration</p>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="small">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Short (≤30m):</span>
+                                <span class="text-success">42%</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Medium (30m-1h):</span>
+                                <span class="text-warning">38%</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Long (>1h):</span>
+                                <span class="text-danger">20%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Statistics Table -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-table me-2"></i>Monthly Breakdown
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Month</th>
+                                        <th>Meetings</th>
+                                        <th>Total Duration</th>
+                                        <th>Avg Duration</th>
+                                        <th>Trend</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% 
+                                        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                                        analytics.monthlyMeetings.forEach(function(month, index) {
+                                            const monthName = months[month._id.month - 1];
+                                            const year = month._id.year;
+                                            const count = month.count;
+                                            const duration = Math.round(month.totalDuration || 0);
+                                            const avgDur = count > 0 ? Math.round((month.totalDuration || 0) / count * 60) : 0;
+                                            
+                                            // Calculate trend (simplified)
+                                            const prevMonth = analytics.monthlyMeetings[index - 1];
+                                            let trend = 'stable';
+                                            if (prevMonth) {
+                                                if (count > prevMonth.count) trend = 'up';
+                                                else if (count < prevMonth.count) trend = 'down';
+                                            }
+                                    %>
+                                        <tr>
+                                            <td><%= monthName %> <%= year %></td>
+                                            <td><%= count %></td>
+                                            <td><%= duration %>h</td>
+                                            <td><%= avgDur %>m</td>
+                                            <td>
+                                                <% if (trend === 'up') { %>
+                                                    <i class="fas fa-arrow-up text-success"></i>
+                                                <% } else if (trend === 'down') { %>
+                                                    <i class="fas fa-arrow-down text-danger"></i>
+                                                <% } else { %>
+                                                    <i class="fas fa-minus text-muted"></i>
+                                                <% } %>
+                                            </td>
+                                        </tr>
+                                    <% }); %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Options -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Export Analytics</h6>
+                                <small class="text-muted">Download your meeting data for further analysis</small>
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-outline-primary" onclick="exportData('csv')">
+                                    <i class="fas fa-file-csv me-2"></i>Export CSV
+                                </button>
+                                <button class="btn btn-outline-secondary" onclick="exportData('pdf')">
+                                    <i class="fas fa-file-pdf me-2"></i>Export PDF
+                                </button>
+                                <button class="btn btn-outline-info" onclick="exportData('json')">
+                                    <i class="fas fa-file-code me-2"></i>Export JSON
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <% } else { %>
+        <div class="text-center py-5">
+            <i class="fas fa-chart-bar fa-4x text-muted mb-4"></i>
+            <h3 class="text-muted">No Analytics Data Available</h3>
+            <p class="text-muted mb-4">Schedule some meetings to see analytics and insights.</p>
+            <a href="/meetings/create" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Schedule Your First Meeting
+            </a>
+        </div>
+    <% } %>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    <% if (analytics && !error) { %>
+        initializeCharts();
+    <% } %>
+});
+
+
+function initializeCharts() {
+  
+    const monthlyData = JSON.parse(document.getElementById('monthlyData').textContent);
+    const statusData = JSON.parse(document.getElementById('statusData').textContent);
+    const timeData = JSON.parse(document.getElementById('timeData').textContent);
+    
+    
+    const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+    new Chart(monthlyCtx, {
+        type: 'line',
+        data: {
+            labels: monthlyData.map(m => {
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `${months[m._id.month - 1]} ${m._id.year}`;
+            }),
+            datasets: [{
+                label: 'Meetings',
+                data: monthlyData.map(m => m.count),
+                borderColor: '#007bff',
+                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                tension: 0.4,
+                fill: true
+            }, {
+                label: 'Total Hours',
+                data: monthlyData.map(m => Math.round(m.totalDuration || 0)),
+                borderColor: '#28a745',
+                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                tension: 0.4,
+                yAxisID: 'y1'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    position: 'left'
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    beginAtZero: true,
+                    grid: {
+                        drawOnChartArea: false,
+                    },
+                }
+            },
+            plugins: {
+                legend: {
+                    display: true
+                }
+            }
+        }
+    });
+    
+
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: statusData.map(s => s._id.charAt(0).toUpperCase() + s._id.slice(1)),
+            datasets: [{
+                data: statusData.map(s => s.count),
+                backgroundColor: [
+                    '#28a745',  
+                    '#dc3545',  
+                    '#6c757d'   
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+    
+    
+    const timeCtx = document.getElementById('timeChart').getContext('2d');
+    const hours = Array.from({length: 24}, (_, i) => i);
+    const timeDistribution = hours.map(hour => {
+        const data = timeData.find(t => t._id === hour);
+        return data ? data.count : 0;
+    });
+    
+    new Chart(timeCtx, {
+        type: 'bar',
+        data: {
+            labels: hours.map(h => `${h}:00`),
+            datasets: [{
+                label: 'Meetings',
+                data: timeDistribution,
+                backgroundColor: 'rgba(0, 123, 255, 0.6)',
+                borderColor: '#007bff',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+}
+
+function setTimeRange(range) {
+  
+    document.querySelectorAll('.btn-group button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    
+    console.log('Time range changed to:', range);
+}
+
+function exportData(format) {
+    
+    alert(`Export to ${format.toUpperCase()} functionality would be implemented here`);
+}
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,151 @@
+<%- include('partials/header') %>
+
+<div class="hero-section bg-primary text-white py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">Schedule Meetings with Ease</h1>
+                <p class="lead mb-4">
+                    Organize meetings, invite participants, and never miss an important appointment with our intuitive meeting scheduler.
+                </p>
+                <div class="d-flex gap-3">
+                    <% if (typeof user !== 'undefined' && user) { %>
+                        <a href="/dashboard" class="btn btn-light btn-lg">
+                            <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+                        </a>
+                        <a href="/meetings/create" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-plus me-2"></i>Schedule Meeting
+                        </a>
+                    <% } else { %>
+                        <a href="/auth/signup" class="btn btn-light btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>Get Started
+                        </a>
+                        <a href="/auth/login" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </a>
+                    <% } %>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="text-center">
+                    <i class="fas fa-calendar-check display-1 text-white-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto text-center mb-5">
+            <h2 class="h1 mb-4">Features</h2>
+            <p class="lead text-muted">Everything you need to manage your meetings efficiently</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-primary text-white rounded-circle mx-auto mb-3">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                    <h5 class="card-title">Multi-Participant Meetings</h5>
+                    <p class="card-text text-muted">
+                        Invite multiple participants and track their attendance status in real-time.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-success text-white rounded-circle mx-auto mb-3">
+                        <i class="fas fa-envelope fa-2x"></i>
+                    </div>
+                    <h5 class="card-title">Automatic Invites</h5>
+                    <p class="card-text text-muted">
+                        Send automatic email invitations and reminders to all participants.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-info text-white rounded-circle mx-auto mb-3">
+                        <i class="fas fa-chart-bar fa-2x"></i>
+                    </div>
+                    <h5 class="card-title">Meeting Analytics</h5>
+                    <p class="card-text text-muted">
+                        Track meeting statistics and get insights into your scheduling patterns.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-warning text-white rounded-circle mx-auto mb-3">
+                        <i class="fas fa-bell fa-2x"></i>
+                    </div>
+                    <h5 class="card-title">Smart Reminders</h5>
+                    <p class="card-text text-muted">
+                        Never miss a meeting with intelligent reminder notifications.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-danger text-white rounded-circle mx-auto mb-3">
+                        <i class="fas fa-lock fa-2x"></i>
+                    </div>
+                    <h5 class="card-title">Secure Authentication</h5>
+                    <p class="card-text text-muted">
+                        Your data is protected with JWT authentication and password encryption.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-secondary text-white rounded-circle mx-auto mb-3">
+                        <i class="fas fa-mobile-alt fa-2x"></i>
+                    </div>
+                    <h5 class="card-title">Responsive Design</h5>
+                    <p class="card-text text-muted">
+                        Access your meetings from any device with our mobile-friendly interface.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<% if (typeof user === 'undefined' || !user) { %>
+<div class="bg-light py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h3 class="mb-3">Ready to get started?</h3>
+                <p class="lead mb-0">Join thousands of users who trust our platform for their meeting management needs.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="/auth/signup" class="btn btn-primary btn-lg">
+                    <i class="fas fa-user-plus me-2"></i>Sign Up Now
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<% } %>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,369 @@
+<%- include('../partials/header') %>
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2">My Meetings</h1>
+                    <p class="text-muted mb-0">Manage all your scheduled meetings</p>
+                </div>
+                <a href="/meetings/create" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Schedule New Meeting
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <% if (error) { %>
+        <div class="alert alert-warning" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <%= error %>
+        </div>
+    <% } %>
+
+    <!-- Filter and Search -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" id="searchMeetings" 
+                           placeholder="Search meetings..." onkeyup="filterMeetings()">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="statusFilter" onchange="filterMeetings()">
+                        <option value="">All Status</option>
+                        <option value="scheduled">Scheduled</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="timeFilter" onchange="filterMeetings()">
+                        <option value="">All Time</option>
+                        <option value="today">Today</option>
+                        <option value="tomorrow">Tomorrow</option>
+                        <option value="thisweek">This Week</option>
+                        <option value="nextweek">Next Week</option>
+                        <option value="thismonth">This Month</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                        <i class="fas fa-times me-1"></i>Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <% if (meetings && meetings.length > 0) { %>
+        <div class="row" id="meetingsContainer">
+            <% meetings.forEach(function(meeting) { %>
+                <div class="col-lg-6 mb-4 meeting-item" 
+                     data-title="<%= meeting.title.toLowerCase() %>"
+                     data-status="<%= meeting.status %>"
+                     data-date="<%= meeting.startDate %>">
+                    <div class="card meeting-card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <a href="/meetings/<%= meeting._id %>" class="text-decoration-none">
+                                    <%= meeting.title %>
+                                </a>
+                            </h5>
+                            <span class="badge bg-<%= meeting.status === 'scheduled' ? 'success' : meeting.status === 'cancelled' ? 'danger' : 'secondary' %>">
+                                <%= meeting.status.charAt(0).toUpperCase() + meeting.status.slice(1) %>
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="meeting-info-item mb-2">
+                                <i class="fas fa-calendar me-2 text-primary"></i>
+                                <small>
+                                    <%= new Date(meeting.startDate).toLocaleDateString('en-US', { 
+                                        weekday: 'long', 
+                                        year: 'numeric', 
+                                        month: 'long', 
+                                        day: 'numeric' 
+                                    }) %>
+                                </small>
+                            </div>
+                            
+                            <div class="meeting-info-item mb-2">
+                                <i class="fas fa-clock me-2 text-primary"></i>
+                                <small>
+                                    <%= new Date(meeting.startDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %>
+                                    - <%= new Date(meeting.endDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %>
+                                    <% 
+                                        const duration = new Date(meeting.endDate) - new Date(meeting.startDate);
+                                        const hours = Math.floor(duration / (1000 * 60 * 60));
+                                        const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
+                                    %>
+                                    (<%= hours %>h <%= minutes %>m)
+                                </small>
+                            </div>
+
+                            <% if (meeting.location) { %>
+                                <div class="meeting-info-item mb-2">
+                                    <i class="fas fa-map-marker-alt me-2 text-primary"></i>
+                                    <small><%= meeting.location %></small>
+                                </div>
+                            <% } %>
+
+                            <% if (meeting.meetingLink) { %>
+                                <div class="meeting-info-item mb-2">
+                                    <i class="fas fa-video me-2 text-primary"></i>
+                                    <small>
+                                        <a href="<%= meeting.meetingLink %>" target="_blank" class="text-decoration-none">
+                                            Join Online Meeting
+                                        </a>
+                                    </small>
+                                </div>
+                            <% } %>
+
+                            <div class="meeting-info-item mb-2">
+                                <i class="fas fa-user me-2 text-primary"></i>
+                                <small>
+                                    Organizer: 
+                                    <% if (meeting.organizer._id.equals(user._id)) { %>
+                                        <strong>You</strong>
+                                    <% } else { %>
+                                        <%= meeting.organizer.name %>
+                                    <% } %>
+                                </small>
+                            </div>
+
+                            <div class="meeting-info-item mb-3">
+                                <i class="fas fa-users me-2 text-primary"></i>
+                                <small>
+                                    <%= meeting.participants.length %> participant<%= meeting.participants.length !== 1 ? 's' : '' %>
+                                    <% if (meeting.participants.length > 0) { %>
+                                        <br>
+                                        <% meeting.participants.slice(0, 3).forEach(function(participant, index) { %>
+                                            <span class="participant-status <%= participant.status %> me-1">
+                                                <%= participant.name || participant.email.split('@')[0] %>
+                                            </span>
+                                        <% }); %>
+                                        <% if (meeting.participants.length > 3) { %>
+                                            <small class="text-muted">+<%= meeting.participants.length - 3 %> more</small>
+                                        <% } %>
+                                    <% } %>
+                                </small>
+                            </div>
+
+                            <% if (meeting.description) { %>
+                                <div class="meeting-info-item mb-3">
+                                    <i class="fas fa-sticky-note me-2 text-primary"></i>
+                                    <small class="text-muted">
+                                        <%= meeting.description.length > 100 ? meeting.description.substring(0, 100) + '...' : meeting.description %>
+                                    </small>
+                                </div>
+                            <% } %>
+
+                            <!-- Time until meeting -->
+                            <% 
+                                const now = new Date();
+                                const meetingStart = new Date(meeting.startDate);
+                                const timeUntil = meetingStart - now;
+                                const daysUntil = Math.floor(timeUntil / (1000 * 60 * 60 * 24));
+                                const hoursUntil = Math.floor((timeUntil % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                            %>
+                            <% if (meeting.status === 'scheduled' && timeUntil > 0) { %>
+                                <div class="alert alert-info py-2 mb-3">
+                                    <small>
+                                        <i class="fas fa-hourglass-half me-1"></i>
+                                        <% if (daysUntil > 0) { %>
+                                            In <%= daysUntil %> day<%= daysUntil !== 1 ? 's' : '' %>
+                                            <% if (hoursUntil > 0) { %>
+                                                and <%= hoursUntil %> hour<%= hoursUntil !== 1 ? 's' : '' %>
+                                            <% } %>
+                                        <% } else if (hoursUntil > 0) { %>
+                                            In <%= hoursUntil %> hour<%= hoursUntil !== 1 ? 's' : '' %>
+                                        <% } else { %>
+                                            <strong>Starting soon!</strong>
+                                        <% } %>
+                                    </small>
+                                </div>
+                            <% } else if (meeting.status === 'scheduled' && timeUntil < 0) { %>
+                                <div class="alert alert-warning py-2 mb-3">
+                                    <small>
+                                        <i class="fas fa-exclamation-triangle me-1"></i>
+                                        <strong>In progress or past due</strong>
+                                    </small>
+                                </div>
+                            <% } %>
+                        </div>
+                        
+                        <div class="card-footer bg-transparent">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <% if (!meeting.organizer._id.equals(user._id)) { %>
+                                        <!-- Participant response buttons -->
+                                        <% 
+                                            const userParticipant = meeting.participants.find(p => 
+                                                p.user && p.user.equals && p.user.equals(user._id)
+                                            );
+                                            const currentStatus = userParticipant ? userParticipant.status : 'pending';
+                                        %>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" 
+                                                    class="btn btn-outline-success meeting-response-btn <%= currentStatus === 'accepted' ? 'active' : '' %>"
+                                                    data-meeting-id="<%= meeting._id %>" 
+                                                    data-status="accepted">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            <button type="button" 
+                                                    class="btn btn-outline-danger meeting-response-btn <%= currentStatus === 'declined' ? 'active' : '' %>"
+                                                    data-meeting-id="<%= meeting._id %>" 
+                                                    data-status="declined">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                    <% } %>
+                                </div>
+                                
+                                <div>
+                                    <a href="/meetings/<%= meeting._id %>" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye me-1"></i>View Details
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+
+        <!-- Pagination -->
+        <% if (totalPages > 1) { %>
+            <nav aria-label="Meetings pagination">
+                <ul class="pagination justify-content-center">
+                    <% if (currentPage > 1) { %>
+                        <li class="page-item">
+                            <a class="page-link" href="?page=<%= currentPage - 1 %>">Previous</a>
+                        </li>
+                    <% } %>
+                    
+                    <% for (let i = Math.max(1, currentPage - 2); i <= Math.min(totalPages, currentPage + 2); i++) { %>
+                        <li class="page-item <%= i === currentPage ? 'active' : '' %>">
+                            <a class="page-link" href="?page=<%= i %>"><%= i %></a>
+                        </li>
+                    <% } %>
+                    
+                    <% if (currentPage < totalPages) { %>
+                        <li class="page-item">
+                            <a class="page-link" href="?page=<%= currentPage + 1 %>">Next</a>
+                        </li>
+                    <% } %>
+                </ul>
+            </nav>
+        <% } %>
+
+    <% } else { %>
+        <div class="text-center py-5">
+            <i class="fas fa-calendar-times fa-4x text-muted mb-4"></i>
+            <h3 class="text-muted">No meetings found</h3>
+            <p class="text-muted mb-4">You haven't scheduled any meetings yet, or there are no meetings matching your current filters.</p>
+            <a href="/meetings/create" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Schedule Your First Meeting
+            </a>
+        </div>
+    <% } %>
+</div>
+
+<script>
+function filterMeetings() {
+    const searchTerm = document.getElementById('searchMeetings').value.toLowerCase();
+    const statusFilter = document.getElementById('statusFilter').value;
+    const timeFilter = document.getElementById('timeFilter').value;
+    const meetingItems = document.querySelectorAll('.meeting-item');
+    
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+    const thisWeekEnd = new Date(today.getTime() + (7 - today.getDay()) * 24 * 60 * 60 * 1000);
+    const nextWeekEnd = new Date(thisWeekEnd.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const thisMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    
+    meetingItems.forEach(item => {
+        const title = item.dataset.title;
+        const status = item.dataset.status;
+        const meetingDate = new Date(item.dataset.date);
+        
+        let showItem = true;
+        
+        // Search filter
+        if (searchTerm && !title.includes(searchTerm)) {
+            showItem = false;
+        }
+        
+        // Status filter
+        if (statusFilter && status !== statusFilter) {
+            showItem = false;
+        }
+        
+        // Time filter
+        if (timeFilter) {
+            switch (timeFilter) {
+                case 'today':
+                    if (meetingDate < today || meetingDate >= tomorrow) showItem = false;
+                    break;
+                case 'tomorrow':
+                    if (meetingDate < tomorrow || meetingDate >= new Date(tomorrow.getTime() + 24 * 60 * 60 * 1000)) showItem = false;
+                    break;
+                case 'thisweek':
+                    if (meetingDate < today || meetingDate > thisWeekEnd) showItem = false;
+                    break;
+                case 'nextweek':
+                    if (meetingDate < thisWeekEnd || meetingDate > nextWeekEnd) showItem = false;
+                    break;
+                case 'thismonth':
+                    if (meetingDate < today || meetingDate > thisMonthEnd) showItem = false;
+                    break;
+            }
+        }
+        
+        item.style.display = showItem ? 'block' : 'none';
+    });
+    
+    // Check if any meetings are visible
+    const visibleMeetings = Array.from(meetingItems).filter(item => item.style.display !== 'none');
+    if (visibleMeetings.length === 0) {
+        showNoResultsMessage();
+    } else {
+        hideNoResultsMessage();
+    }
+}
+
+function clearFilters() {
+    document.getElementById('searchMeetings').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('timeFilter').value = '';
+    filterMeetings();
+}
+
+function showNoResultsMessage() {
+    hideNoResultsMessage();
+    const container = document.getElementById('meetingsContainer');
+    const noResults = document.createElement('div');
+    noResults.id = 'noResultsMessage';
+    noResults.className = 'col-12 text-center py-5';
+    noResults.innerHTML = `
+        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+        <h4 class="text-muted">No meetings match your filters</h4>
+        <p class="text-muted">Try adjusting your search criteria or clearing the filters.</p>
+        <button class="btn btn-outline-primary" onclick="clearFilters()">
+            <i class="fas fa-times me-2"></i>Clear Filters
+        </button>
+    `;
+    container.appendChild(noResults);
+}
+
+function hideNoResultsMessage() {
+    const noResults = document.getElementById('noResultsMessage');
+    if (noResults) {
+        noResults.remove();
+    }
+}
+</script>
+
+<%- include('../partials/footer') %>

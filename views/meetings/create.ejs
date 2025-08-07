@@ -1,0 +1,207 @@
+<%- include('../partials/header') %>
+
+<div class="container">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">
+                        <i class="fas fa-calendar-plus me-2"></i>Schedule New Meeting
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <% if (error) { %>
+                        <div class="alert alert-danger" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <%= error %>
+                        </div>
+                    <% } %>
+
+                    <form action="/meetings/create" method="POST" class="needs-validation" novalidate>
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="title" class="form-label">Meeting Title *</label>
+                                <input type="text" class="form-control" id="title" name="title" 
+                                       placeholder="Enter meeting title" required maxlength="100">
+                                <div class="invalid-feedback">
+                                    Please provide a meeting title.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="startDate" class="form-label">Start Date & Time *</label>
+                                <input type="datetime-local" class="form-control" id="startDate" name="startDate" required>
+                                <div class="invalid-feedback">
+                                    Please select a start date and time.
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="endDate" class="form-label">End Date & Time *</label>
+                                <input type="datetime-local" class="form-control" id="endDate" name="endDate" required>
+                                <div class="invalid-feedback">
+                                    Please select an end date and time.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" 
+                                      placeholder="Enter meeting description or agenda" maxlength="500"></textarea>
+                            <div class="form-text">Optional: Provide additional details about the meeting</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="location" class="form-label">Location</label>
+                                <input type="text" class="form-control" id="location" name="location" 
+                                       placeholder="e.g., Conference Room A, Building 1">
+                                <div class="form-text">Physical location or leave blank for online only</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="meetingLink" class="form-label">Meeting Link</label>
+                                <input type="url" class="form-control" id="meetingLink" name="meetingLink" 
+                                       placeholder="https://zoom.us/j/123456789">
+                                <div class="form-text">Zoom, Teams, or other meeting platform link</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="participants" class="form-label">Participants</label>
+                            <input type="text" class="form-control" id="participants" name="participants" 
+                                   placeholder="Enter email addresses separated by commas">
+                            <div class="form-text">
+                                Add participant email addresses. Press Enter or comma to add each email.
+                            </div>
+                            <div id="participant-chips" class="mt-2"></div>
+                        </div>
+
+                        <div class="card bg-light mb-4">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="fas fa-info-circle me-2"></i>Meeting Information
+                                </h6>
+                                <ul class="mb-0 small">
+                                    <li>All participants will receive email invitations automatically</li>
+                                    <li>Reminder emails will be sent 24 hours before the meeting</li>
+                                    <li>Participants can respond with Accept/Decline from their email</li>
+                                    <li>You can edit the meeting details later if needed</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="/auth/dashboard" class="btn btn-secondary">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-calendar-plus me-2"></i>Schedule Meeting
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Enhanced participant handling
+document.addEventListener('DOMContentLoaded', function() {
+    const participantInput = document.getElementById('participants');
+    const participantChips = document.getElementById('participant-chips');
+    let participants = [];
+
+    function isValidEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
+    }
+
+    function addParticipant(email) {
+        email = email.trim();
+        if (email && isValidEmail(email) && !participants.includes(email)) {
+            participants.push(email);
+            updateParticipantDisplay();
+            participantInput.value = '';
+        }
+    }
+
+    function removeParticipant(email) {
+        participants = participants.filter(p => p !== email);
+        updateParticipantDisplay();
+    }
+
+    function updateParticipantDisplay() {
+        participantChips.innerHTML = participants.map(email => `
+            <span class="badge bg-primary me-2 mb-2">
+                ${email}
+                <button type="button" class="btn-close btn-close-white ms-1" 
+                        onclick="removeParticipant('${email}')" style="font-size: 0.7em;">
+                </button>
+            </span>
+        `).join('');
+
+        // Update hidden input
+        let hiddenInput = document.querySelector('input[name="participants"]');
+        if (!hiddenInput) {
+            hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'participants';
+            participantInput.parentNode.appendChild(hiddenInput);
+        }
+        hiddenInput.value = participants.join(',');
+
+        // Remove name attribute from visible input to avoid duplicate/conflicting values
+        participantInput.removeAttribute('name');
+    }
+
+    // Make removeParticipant globally accessible
+    window.removeParticipant = removeParticipant;
+
+    participantInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ',') {
+            e.preventDefault();
+            addParticipant(participantInput.value);
+        }
+    });
+
+    participantInput.addEventListener('blur', function() {
+        if (participantInput.value.trim()) {
+            addParticipant(participantInput.value);
+        }
+    });
+
+    // Set minimum date to current time
+    const now = new Date();
+    const minDate = new Date(now.getTime() - (now.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+    document.getElementById('startDate').min = minDate;
+    document.getElementById('endDate').min = minDate;
+
+    // Ensure end date is after start date
+    document.getElementById('startDate').addEventListener('change', function() {
+        document.getElementById('endDate').min = this.value;
+    });
+
+    // Form validation
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const startDate = new Date(document.getElementById('startDate').value);
+        const endDate = new Date(document.getElementById('endDate').value);
+        
+        if (endDate <= startDate) {
+            e.preventDefault();
+            alert('End date must be after start date');
+            return false;
+        }
+        
+        if (startDate <= new Date()) {
+            e.preventDefault();
+            alert('Meeting must be scheduled for a future date');
+            return false;
+        }
+    });
+});
+</script>
+
+<%- include('../partials/footer') %>
